@@ -18,7 +18,6 @@ import {
   currentWeekSessions,
   currentWeekTasks,
   daysBetween,
-  formatReadableDate,
   getDdayLabel,
   toISODate
 } from "@/lib/date-utils";
@@ -47,6 +46,27 @@ export default function DashboardPage() {
         })
         .sort(sortTasksByAttention)
         .slice(0, 5),
+    [tasks]
+  );
+  const upcomingAssignments = useMemo(
+    () =>
+      tasks
+        .filter((task) => !task.completed && task.taskType === "수행평가")
+        .filter((task) => {
+          const days = daysBetween(task.dueDate);
+          return days >= 0 && days <= 14;
+        })
+        .sort(sortTasksByAttention)
+        .slice(0, 4),
+    [tasks]
+  );
+  const upcomingExams = useMemo(
+    () =>
+      tasks
+        .filter((task) => !task.completed && task.taskType === "시험")
+        .filter((task) => daysBetween(task.dueDate) >= 0)
+        .sort(sortTasksByAttention)
+        .slice(0, 4),
     [tasks]
   );
 
@@ -92,9 +112,9 @@ export default function DashboardPage() {
           tone="teal"
         />
         <MetricCard
-          label="긴급 마감"
+          label="시험/수행"
           value={String(upcomingDeadlines.length)}
-          helper="7일 안에 처리할 항목"
+          helper="7일 안에 신경 쓸 항목"
           icon={CalendarClock}
           tone="amber"
         />
@@ -160,6 +180,46 @@ export default function DashboardPage() {
             </div>
           </section>
 
+          <section>
+            <div className="mb-4">
+              <h2 className="text-lg font-semibold text-white">임박한 수행평가</h2>
+              <p className="mt-1 text-sm text-zinc-500">14일 안에 마감되는 발표, 보고서, 프로젝트입니다.</p>
+            </div>
+
+            <div className="grid gap-3">
+              {upcomingAssignments.length > 0 ? (
+                upcomingAssignments.map((task) => (
+                  <TaskCard key={task.id} task={task} onToggle={toggleTask} compact />
+                ))
+              ) : (
+                <EmptyState
+                  icon={ClipboardCheck}
+                  title="임박한 수행평가가 없습니다"
+                  description="새 수행평가를 추가하면 D-day와 함께 이곳에 표시됩니다."
+                />
+              )}
+            </div>
+          </section>
+
+          <section>
+            <div className="mb-4">
+              <h2 className="text-lg font-semibold text-white">다가오는 시험</h2>
+              <p className="mt-1 text-sm text-zinc-500">단원평가, 쪽지시험, 정기고사 일정을 우선 확인하세요.</p>
+            </div>
+
+            <div className="grid gap-3">
+              {upcomingExams.length > 0 ? (
+                upcomingExams.map((task) => <TaskCard key={task.id} task={task} onToggle={toggleTask} compact />)
+              ) : (
+                <EmptyState
+                  icon={CalendarClock}
+                  title="다가오는 시험이 없습니다"
+                  description="시험 유형으로 계획을 추가하면 이 섹션에서 따로 관리할 수 있어요."
+                />
+              )}
+            </div>
+          </section>
+
           <section className="panel p-4 sm:p-5">
             <div className="flex items-center justify-between">
               <div>
@@ -208,39 +268,6 @@ export default function DashboardPage() {
             </div>
           </section>
 
-          <section>
-            <div className="mb-4">
-              <h2 className="text-lg font-semibold text-white">긴급 마감</h2>
-              <p className="mt-1 text-sm text-zinc-500">열린 계획 중 가까운 마감 순서입니다.</p>
-            </div>
-
-            <div className="grid gap-3">
-              {upcomingDeadlines.length > 0 ? (
-                upcomingDeadlines.map((task) => (
-                  <div
-                    key={task.id}
-                    className="rounded-lg border border-white/10 bg-white/[0.045] p-3 transition hover:border-white/20 hover:bg-white/[0.075]"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="truncate font-medium text-white">{task.title}</p>
-                        <p className="mt-1 text-sm text-zinc-500">{task.subject}</p>
-                      </div>
-                      <span className="shrink-0 rounded-lg bg-white/[0.06] px-2 py-1 text-xs text-zinc-300 ring-1 ring-white/10">
-                        {getDdayLabel(task.dueDate)} · {formatReadableDate(task.dueDate)}
-                      </span>
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <EmptyState
-                  icon={CalendarClock}
-                  title="급한 마감이 없습니다"
-                  description="7일 안에 처리할 열린 계획이 생기면 이곳에 모아 보여줍니다."
-                />
-              )}
-            </div>
-          </section>
         </aside>
       </div>
     </div>

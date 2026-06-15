@@ -1,7 +1,9 @@
 import { daysBetween } from "@/lib/date-utils";
-import type { PlannerTask, Priority, StudySession, TaskKind } from "@/lib/types";
+import type { PlannerTask, Priority, StudySession, TaskKind, TaskType } from "@/lib/types";
 
 export const subjectPresets = ["국어", "영어", "수학", "과학", "사회", "역사", "기타"];
+
+export const taskTypeOptions: TaskType[] = ["일반", "수행평가", "시험", "공부계획", "준비물"];
 
 export const priorityLabels: Record<Priority, string> = {
   low: "낮음",
@@ -14,6 +16,26 @@ export const kindLabels: Record<TaskKind, string> = {
   assignment: "과제",
   exam: "시험"
 };
+
+export const taskTypeDescriptions: Record<TaskType, string> = {
+  일반: "기본 할 일",
+  수행평가: "발표, 보고서, 프로젝트",
+  시험: "단원평가, 중간/기말, 쪽지시험",
+  공부계획: "복습, 문제풀이, 암기",
+  준비물: "수업/체육/발표 준비"
+};
+
+export function taskKindForTaskType(taskType: TaskType): TaskKind {
+  if (taskType === "시험") {
+    return "exam";
+  }
+
+  if (taskType === "수행평가") {
+    return "assignment";
+  }
+
+  return "task";
+}
 
 export function formatMinutes(minutes: number): string {
   if (minutes < 60) {
@@ -51,6 +73,26 @@ export function priorityWeight(priority: Priority): number {
   return 2;
 }
 
+export function taskTypeWeight(taskType: TaskType): number {
+  if (taskType === "시험") {
+    return 0;
+  }
+
+  if (taskType === "수행평가") {
+    return 1;
+  }
+
+  if (taskType === "공부계획") {
+    return 2;
+  }
+
+  if (taskType === "준비물") {
+    return 3;
+  }
+
+  return 4;
+}
+
 export function sortTasksByAttention(a: PlannerTask, b: PlannerTask): number {
   const completionSort = Number(a.completed) - Number(b.completed);
 
@@ -64,15 +106,30 @@ export function sortTasksByAttention(a: PlannerTask, b: PlannerTask): number {
     return dueSort;
   }
 
-  return priorityWeight(a.priority) - priorityWeight(b.priority);
+  const prioritySort = priorityWeight(a.priority) - priorityWeight(b.priority);
+
+  if (prioritySort !== 0) {
+    return prioritySort;
+  }
+
+  return taskTypeWeight(a.taskType) - taskTypeWeight(b.taskType);
 }
 
 export function getTodayFocus(tasks: PlannerTask[]): { title: string; description: string; task?: PlannerTask } {
   const openTasks = tasks.filter((task) => !task.completed);
   const urgentTasks = openTasks
-    .filter((task) => daysBetween(task.dueDate) <= 3)
-    .sort((a, b) => daysBetween(a.dueDate) - daysBetween(b.dueDate) || priorityWeight(a.priority) - priorityWeight(b.priority));
-  const focusTask = urgentTasks.find((task) => task.priority === "high") ?? urgentTasks[0];
+    .filter((task) => daysBetween(task.dueDate) <= 5)
+    .sort(
+      (a, b) =>
+        taskTypeWeight(a.taskType) - taskTypeWeight(b.taskType) ||
+        daysBetween(a.dueDate) - daysBetween(b.dueDate) ||
+        priorityWeight(a.priority) - priorityWeight(b.priority)
+    );
+  const focusTask =
+    urgentTasks.find((task) => task.priority === "high" && ["시험", "수행평가"].includes(task.taskType)) ??
+    urgentTasks.find((task) => ["시험", "수행평가"].includes(task.taskType)) ??
+    urgentTasks.find((task) => task.priority === "high") ??
+    urgentTasks[0];
 
   if (!focusTask) {
     return {
@@ -85,7 +142,7 @@ export function getTodayFocus(tasks: PlannerTask[]): { title: string; descriptio
 
   if (days < 0) {
     return {
-      title: `${focusTask.subject} 마감 지난 항목부터 정리`,
+      title: `${focusTask.subject} ${focusTask.taskType}부터 정리`,
       description: `"${focusTask.title}"이(가) 지났습니다. 완료 여부를 확인하고 다음 행동을 정하세요.`,
       task: focusTask
     };
@@ -93,14 +150,14 @@ export function getTodayFocus(tasks: PlannerTask[]): { title: string; descriptio
 
   if (days === 0) {
     return {
-      title: `오늘은 ${focusTask.subject} 마감 우선`,
+      title: `오늘은 ${focusTask.subject} ${focusTask.taskType} 우선`,
       description: `"${focusTask.title}"을(를) 가장 먼저 처리하면 오늘 계획이 안정됩니다.`,
       task: focusTask
     };
   }
 
   return {
-    title: `${focusTask.subject} D-${days} 준비`,
+    title: `${focusTask.subject} ${focusTask.taskType} D-${days}`,
     description: `"${focusTask.title}"이(가) 가까워졌습니다. 오늘 25분 집중 블록으로 시작해보세요.`,
     task: focusTask
   };

@@ -10,7 +10,7 @@ import {
   type ReactNode
 } from "react";
 import { createSeedData } from "@/lib/sample-data";
-import type { PlannerData, PlannerTask, StudySession, StudySessionInput, TaskInput } from "@/lib/types";
+import type { PlannerData, PlannerTask, StudySession, StudySessionInput, TaskInput, TaskKind, TaskType } from "@/lib/types";
 
 const storageKey = "studyflow.planner.v1";
 const emptyPlannerData: PlannerData = {
@@ -44,16 +44,62 @@ function parseStoredData(value: string | null): PlannerData | null {
   }
 
   try {
-    const parsed = JSON.parse(value) as PlannerData;
+    const parsed = JSON.parse(value) as Partial<PlannerData>;
 
     if (!Array.isArray(parsed.tasks) || !Array.isArray(parsed.studySessions)) {
       return null;
     }
 
-    return parsed;
+    return {
+      tasks: parsed.tasks.map(normalizeStoredTask),
+      studySessions: parsed.studySessions.map(normalizeStoredSession)
+    };
   } catch {
     return null;
   }
+}
+
+function isTaskKind(value: unknown): value is TaskKind {
+  return value === "task" || value === "assignment" || value === "exam";
+}
+
+function isTaskType(value: unknown): value is TaskType {
+  return value === "일반" || value === "수행평가" || value === "시험" || value === "공부계획" || value === "준비물";
+}
+
+function isPriority(value: unknown): value is PlannerTask["priority"] {
+  return value === "low" || value === "medium" || value === "high";
+}
+
+function normalizeStoredTask(rawTask: unknown): PlannerTask {
+  const task = rawTask as Partial<PlannerTask>;
+
+  return {
+    id: typeof task.id === "string" ? task.id : createId("task"),
+    title: typeof task.title === "string" ? task.title : "제목 없는 계획",
+    subject: typeof task.subject === "string" ? task.subject : "기타",
+    dueDate: typeof task.dueDate === "string" ? task.dueDate : new Date().toISOString().slice(0, 10),
+    priority: isPriority(task.priority) ? task.priority : "medium",
+    completed: Boolean(task.completed),
+    createdAt: typeof task.createdAt === "string" ? task.createdAt : new Date().toISOString(),
+    kind: isTaskKind(task.kind) ? task.kind : "task",
+    taskType: isTaskType(task.taskType) ? task.taskType : "일반",
+    estimatedMinutes: typeof task.estimatedMinutes === "number" && task.estimatedMinutes > 0 ? task.estimatedMinutes : undefined
+  };
+}
+
+function normalizeStoredSession(rawSession: unknown): StudySession {
+  const session = rawSession as Partial<StudySession>;
+
+  return {
+    id: typeof session.id === "string" ? session.id : createId("session"),
+    subject: typeof session.subject === "string" ? session.subject : "기타",
+    date: typeof session.date === "string" ? session.date : new Date().toISOString().slice(0, 10),
+    durationMinutes:
+      typeof session.durationMinutes === "number" && session.durationMinutes > 0 ? session.durationMinutes : 0,
+    notes: typeof session.notes === "string" ? session.notes : "",
+    createdAt: typeof session.createdAt === "string" ? session.createdAt : new Date().toISOString()
+  };
 }
 
 export function PlannerProvider({ children }: { children: ReactNode }) {

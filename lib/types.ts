@@ -2,6 +2,8 @@ export type Priority = "low" | "medium" | "high";
 
 export type TaskKind = "task" | "assignment" | "exam";
 
+export type TaskType = "일반" | "수행평가" | "시험" | "공부계획" | "준비물";
+
 export type PlannerTask = {
   id: string;
   title: string;
@@ -11,6 +13,8 @@ export type PlannerTask = {
   completed: boolean;
   createdAt: string;
   kind: TaskKind;
+  taskType: TaskType;
+  estimatedMinutes?: number;
 };
 
 export type TaskInput = {
@@ -20,6 +24,8 @@ export type TaskInput = {
   priority: Priority;
   completed: boolean;
   kind: TaskKind;
+  taskType: TaskType;
+  estimatedMinutes?: number;
 };
 
 export type StudySession = {

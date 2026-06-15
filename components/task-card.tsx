@@ -1,10 +1,20 @@
 "use client";
 
-import { BookOpen, Check, Circle, Clock3, ClipboardList, FlaskConical, Pencil, Trash2 } from "lucide-react";
+import {
+  Backpack,
+  BookOpen,
+  Check,
+  Circle,
+  Clock3,
+  ClipboardList,
+  FlaskConical,
+  Pencil,
+  Trash2
+} from "lucide-react";
 import { cn } from "@/lib/classnames";
 import { daysBetween, formatReadableDate, getDdayLabel, getDueLabel } from "@/lib/date-utils";
-import { kindLabels, priorityLabels } from "@/lib/planner-utils";
-import type { PlannerTask, Priority, TaskKind } from "@/lib/types";
+import { formatMinutes, priorityLabels } from "@/lib/planner-utils";
+import type { PlannerTask, Priority, TaskType } from "@/lib/types";
 
 const priorityStyles: Record<Priority, string> = {
   low: "bg-sky-300/10 text-sky-100 ring-sky-300/20",
@@ -12,10 +22,20 @@ const priorityStyles: Record<Priority, string> = {
   high: "bg-rose-300/[0.12] text-rose-100 ring-rose-300/20"
 };
 
-const kindIcons: Record<TaskKind, typeof ClipboardList> = {
-  task: ClipboardList,
-  assignment: BookOpen,
-  exam: FlaskConical
+const taskTypeIcons: Record<TaskType, typeof ClipboardList> = {
+  일반: ClipboardList,
+  수행평가: BookOpen,
+  시험: FlaskConical,
+  공부계획: Clock3,
+  준비물: Backpack
+};
+
+const taskTypeStyles: Record<TaskType, string> = {
+  일반: "bg-white/[0.06] text-zinc-300 ring-white/10",
+  수행평가: "bg-amber-300/[0.14] text-amber-100 ring-amber-300/30",
+  시험: "bg-rose-300/[0.16] text-rose-100 ring-rose-300/30",
+  공부계획: "bg-teal-300/[0.12] text-teal-100 ring-teal-300/20",
+  준비물: "bg-sky-300/[0.12] text-sky-100 ring-sky-300/20"
 };
 
 export function TaskCard({
@@ -31,9 +51,11 @@ export function TaskCard({
   onDelete?: (id: string) => void;
   compact?: boolean;
 }) {
-  const KindIcon = kindIcons[task.kind];
+  const TaskTypeIcon = taskTypeIcons[task.taskType];
   const daysLeft = daysBetween(task.dueDate);
   const isHighPriority = task.priority === "high" && !task.completed;
+  const isExam = task.taskType === "시험" && !task.completed;
+  const isAssignment = task.taskType === "수행평가" && !task.completed;
   const ddayClass =
     daysLeft < 0
       ? "bg-rose-400/[0.16] text-rose-100 ring-rose-300/30"
@@ -57,11 +79,19 @@ export function TaskCard({
     <article
       className={cn(
         "group relative overflow-hidden rounded-lg border bg-white/[0.045] transition hover:-translate-y-0.5 hover:border-white/20 hover:bg-white/[0.075]",
-        isHighPriority ? "border-rose-300/[0.35] bg-rose-300/[0.075]" : "border-white/10",
+        isExam
+          ? "border-rose-300/[0.42] bg-rose-300/[0.085]"
+          : isAssignment
+            ? "border-amber-300/[0.36] bg-amber-300/[0.065]"
+            : isHighPriority
+              ? "border-rose-300/[0.35] bg-rose-300/[0.075]"
+              : "border-white/10",
         compact ? "p-3" : "p-4"
       )}
     >
-      {isHighPriority ? <span className="absolute inset-y-0 left-0 w-1 bg-rose-300" /> : null}
+      {isExam ? <span className="absolute inset-y-0 left-0 w-1 bg-rose-300" /> : null}
+      {isAssignment ? <span className="absolute inset-y-0 left-0 w-1 bg-amber-300" /> : null}
+      {isHighPriority && !isExam && !isAssignment ? <span className="absolute inset-y-0 left-0 w-1 bg-rose-300" /> : null}
       <div className="flex items-start gap-3">
         {onToggle ? (
           <button
@@ -81,9 +111,9 @@ export function TaskCard({
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex h-7 items-center gap-1 rounded-lg bg-white/[0.06] px-2 text-xs font-medium text-zinc-300 ring-1 ring-white/10">
-              <KindIcon className="h-3.5 w-3.5" />
-              {kindLabels[task.kind]}
+            <span className={`inline-flex h-7 items-center gap-1 rounded-lg px-2 text-xs font-semibold ring-1 ${taskTypeStyles[task.taskType]}`}>
+              <TaskTypeIcon className="h-3.5 w-3.5" />
+              {task.taskType}
             </span>
             <span className={`inline-flex h-7 items-center rounded-lg px-2 text-xs font-medium ring-1 ${priorityStyles[task.priority]}`}>
               중요도 {priorityLabels[task.priority]}
@@ -103,6 +133,7 @@ export function TaskCard({
               <Clock3 className="h-3.5 w-3.5" />
               {formatReadableDate(task.dueDate)} · {getDueLabel(task.dueDate)}
             </span>
+            {task.estimatedMinutes ? <span>예상 {formatMinutes(task.estimatedMinutes)}</span> : null}
           </div>
         </div>
 

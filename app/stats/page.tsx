@@ -7,7 +7,7 @@ import { MetricCard } from "@/components/metric-card";
 import { PageHeader } from "@/components/page-header";
 import { StudySessionForm } from "@/components/study-session-form";
 import { completionRate, currentWeekSessions, currentWeekTasks, formatReadableDate } from "@/lib/date-utils";
-import { collectKnownSubjects, formatMinutes } from "@/lib/planner-utils";
+import { collectKnownSubjects, formatMinutes, taskTypeOptions } from "@/lib/planner-utils";
 import { usePlanner } from "@/lib/planner-store";
 
 export default function StatsPage() {
@@ -43,6 +43,24 @@ export default function StatsPage() {
 
     return { completed, open, highOpen };
   }, [tasks]);
+  const taskTypeStats = useMemo(
+    () =>
+      taskTypeOptions.map((type) => {
+        const typeTasks = tasks.filter((task) => task.taskType === type);
+        const completed = typeTasks.filter((task) => task.completed).length;
+        const estimatedMinutes = typeTasks.reduce((total, task) => total + (task.estimatedMinutes ?? 0), 0);
+
+        return {
+          type,
+          total: typeTasks.length,
+          completed,
+          completionRate: completionRate(typeTasks),
+          estimatedMinutes
+        };
+      }),
+    [tasks]
+  );
+  const totalEstimatedMinutes = taskTypeStats.reduce((total, stat) => total + stat.estimatedMinutes, 0);
 
   function handleDeleteSession(id: string, subject: string) {
     if (window.confirm(`${subject} 공부 기록을 삭제할까요?`)) {
@@ -84,9 +102,9 @@ export default function StatsPage() {
           tone="amber"
         />
         <MetricCard
-          label="높은 중요도"
-          value={String(taskSummary.highOpen)}
-          helper="아직 열린 중요 계획"
+          label="예상 소요"
+          value={formatMinutes(totalEstimatedMinutes)}
+          helper="계획에 입력한 예상 시간 합계"
           icon={TrendingUp}
           tone="rose"
         />
@@ -134,6 +152,49 @@ export default function StatsPage() {
                 />
               )}
             </div>
+          </section>
+
+          <section className="panel p-4 sm:p-5">
+            <div>
+              <h2 className="text-xl font-semibold text-white">유형별 계획 현황</h2>
+              <p className="mt-1 text-sm text-zinc-500">수행평가, 시험, 준비물처럼 학생 일정에 맞춰 나눠 봅니다.</p>
+            </div>
+
+            {tasks.length > 0 ? (
+              <div className="mt-6 grid gap-3">
+                {taskTypeStats.map((stat) => (
+                  <div key={stat.type} className="rounded-lg border border-white/10 bg-black/20 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <p className="font-semibold text-white">{stat.type}</p>
+                        <p className="mt-1 text-sm text-zinc-500">
+                          {stat.completed}/{stat.total}개 완료
+                          {stat.estimatedMinutes > 0 ? ` · 예상 ${formatMinutes(stat.estimatedMinutes)}` : ""}
+                        </p>
+                      </div>
+                      <span className="rounded-lg bg-white/[0.06] px-2.5 py-1 text-sm font-semibold text-zinc-200 ring-1 ring-white/10">
+                        {stat.total}개
+                      </span>
+                    </div>
+                    <div className="mt-3 h-2 rounded-full bg-black/30 ring-1 ring-white/10">
+                      <div
+                        className="h-full rounded-full bg-teal-300 transition-all"
+                        style={{ width: `${stat.completionRate}%` }}
+                      />
+                    </div>
+                    <p className="mt-2 text-xs text-zinc-500">완료율 {stat.completionRate}%</p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="mt-6">
+                <EmptyState
+                  icon={ClipboardCheck}
+                  title="유형별 통계를 만들 계획이 없습니다"
+                  description="계획 유형을 선택해 할 일을 추가하면 유형별 개수와 완료율이 표시됩니다."
+                />
+              </div>
+            )}
           </section>
 
           <section className="panel p-4 sm:p-5">

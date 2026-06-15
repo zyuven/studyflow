@@ -7,11 +7,18 @@ import { PageHeader } from "@/components/page-header";
 import { TaskCard } from "@/components/task-card";
 import { cn } from "@/lib/classnames";
 import { formatLongDate, getDdayLabel, monthMatrix, toISODate } from "@/lib/date-utils";
-import { sortTasksByAttention } from "@/lib/planner-utils";
+import { sortTasksByAttention, taskTypeOptions } from "@/lib/planner-utils";
 import { usePlanner } from "@/lib/planner-store";
-import type { PlannerTask } from "@/lib/types";
+import type { PlannerTask, TaskType } from "@/lib/types";
 
 const dayNames = ["일", "월", "화", "수", "목", "금", "토"];
+const taskTypeDotStyles: Record<TaskType, string> = {
+  일반: "bg-zinc-400",
+  수행평가: "bg-amber-300",
+  시험: "bg-rose-300",
+  공부계획: "bg-teal-300",
+  준비물: "bg-sky-300"
+};
 
 export default function CalendarPage() {
   const { tasks, toggleTask } = usePlanner();
@@ -40,6 +47,12 @@ export default function CalendarPage() {
   }, [tasks]);
 
   const selectedTasks = tasksByDate.get(selectedDate) ?? [];
+  const selectedTasksByType = taskTypeOptions
+    .map((type) => ({
+      type,
+      tasks: selectedTasks.filter((task) => task.taskType === type)
+    }))
+    .filter((group) => group.tasks.length > 0);
   const monthLabel = monthCursor.toLocaleDateString("ko-KR", {
     month: "long",
     year: "numeric"
@@ -86,7 +99,10 @@ export default function CalendarPage() {
               const isToday = iso === todayISO;
               const isSelected = iso === selectedDate;
               const hasTasks = dayTasks.length > 0;
+              const hasExam = dayTasks.some((task) => !task.completed && task.taskType === "시험");
+              const hasAssignment = dayTasks.some((task) => !task.completed && task.taskType === "수행평가");
               const hasHighPriority = dayTasks.some((task) => !task.completed && task.priority === "high");
+              const visibleTypes = taskTypeOptions.filter((type) => dayTasks.some((task) => task.taskType === type));
 
               return (
                 <button
@@ -97,11 +113,15 @@ export default function CalendarPage() {
                     "min-h-24 rounded-lg border p-2 text-left transition hover:-translate-y-0.5 hover:border-white/20 hover:bg-white/[0.07] sm:min-h-28",
                     isSelected
                       ? "border-teal-300/40 bg-teal-300/10"
-                      : hasHighPriority
-                        ? "border-rose-300/[0.35] bg-rose-300/[0.07]"
-                        : hasTasks
-                          ? "border-amber-300/25 bg-amber-300/[0.055]"
-                          : "border-white/10 bg-black/20",
+                      : hasExam
+                        ? "border-rose-300/[0.48] bg-rose-300/[0.085]"
+                        : hasAssignment
+                          ? "border-amber-300/[0.36] bg-amber-300/[0.065]"
+                          : hasHighPriority
+                            ? "border-rose-300/[0.35] bg-rose-300/[0.07]"
+                            : hasTasks
+                              ? "border-amber-300/25 bg-amber-300/[0.055]"
+                              : "border-white/10 bg-black/20",
                     !isCurrentMonth && "opacity-45"
                   )}
                 >
@@ -121,6 +141,14 @@ export default function CalendarPage() {
                     ) : null}
                   </div>
 
+                  {visibleTypes.length > 0 ? (
+                    <div className="mt-2 flex gap-1">
+                      {visibleTypes.slice(0, 5).map((type) => (
+                        <span key={type} className={`h-1.5 flex-1 rounded-full ${taskTypeDotStyles[type]}`} />
+                      ))}
+                    </div>
+                  ) : null}
+
                   <div className="mt-2 grid gap-1">
                     {dayTasks.slice(0, 3).map((task) => (
                       <span
@@ -134,7 +162,7 @@ export default function CalendarPage() {
                               : "bg-white/[0.06] text-zinc-300"
                         )}
                       >
-                        {task.title}
+                        {task.taskType} · {task.title}
                       </span>
                     ))}
                     {dayTasks.length > 3 ? (
@@ -170,9 +198,20 @@ export default function CalendarPage() {
           </div>
 
           <div className="grid gap-3">
-            {selectedTasks.length > 0 ? (
-              selectedTasks.map((task) => (
-                <TaskCard key={task.id} task={task} onToggle={toggleTask} compact />
+            {selectedTasksByType.length > 0 ? (
+              selectedTasksByType.map((group) => (
+                <section key={group.type} className="grid gap-2">
+                  <div className="flex items-center gap-2 text-sm font-semibold text-white">
+                    <span className={`h-2.5 w-2.5 rounded-full ${taskTypeDotStyles[group.type]}`} />
+                    {group.type}
+                    <span className="text-xs font-medium text-zinc-500">{group.tasks.length}개</span>
+                  </div>
+                  <div className="grid gap-3">
+                    {group.tasks.map((task) => (
+                      <TaskCard key={task.id} task={task} onToggle={toggleTask} compact />
+                    ))}
+                  </div>
+                </section>
               ))
             ) : (
               <EmptyState

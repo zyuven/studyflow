@@ -1,11 +1,22 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { BookOpen, CalendarClock, ClipboardList, Flag, FlaskConical, Save, X } from "lucide-react";
+import {
+  Backpack,
+  BookOpen,
+  CalendarClock,
+  ClipboardList,
+  Clock3,
+  Flag,
+  FlaskConical,
+  Save,
+  Timer,
+  X
+} from "lucide-react";
 import { cn } from "@/lib/classnames";
 import { toISODate } from "@/lib/date-utils";
-import { kindLabels, priorityLabels } from "@/lib/planner-utils";
-import type { PlannerTask, Priority, TaskInput, TaskKind } from "@/lib/types";
+import { priorityLabels, taskKindForTaskType, taskTypeDescriptions, taskTypeOptions } from "@/lib/planner-utils";
+import type { PlannerTask, Priority, TaskInput, TaskType } from "@/lib/types";
 
 const priorityOptions: Array<{ value: Priority; label: string }> = [
   { value: "low", label: priorityLabels.low },
@@ -13,11 +24,13 @@ const priorityOptions: Array<{ value: Priority; label: string }> = [
   { value: "high", label: priorityLabels.high }
 ];
 
-const kindOptions: Array<{ value: TaskKind; label: string; icon: typeof ClipboardList }> = [
-  { value: "task", label: kindLabels.task, icon: ClipboardList },
-  { value: "assignment", label: kindLabels.assignment, icon: BookOpen },
-  { value: "exam", label: kindLabels.exam, icon: FlaskConical }
-];
+const taskTypeIcons: Record<TaskType, typeof ClipboardList> = {
+  일반: ClipboardList,
+  수행평가: BookOpen,
+  시험: FlaskConical,
+  공부계획: Clock3,
+  준비물: Backpack
+};
 
 export function TaskForm({
   task,
@@ -37,7 +50,8 @@ export function TaskForm({
   const [dueDate, setDueDate] = useState(task?.dueDate ?? toISODate(new Date()));
   const [priority, setPriority] = useState<Priority>(task?.priority ?? "medium");
   const [completed, setCompleted] = useState(task?.completed ?? false);
-  const [kind, setKind] = useState<TaskKind>(task?.kind ?? "task");
+  const [taskType, setTaskType] = useState<TaskType>(task?.taskType ?? "일반");
+  const [estimatedMinutes, setEstimatedMinutes] = useState(task?.estimatedMinutes?.toString() ?? "");
   const [formError, setFormError] = useState("");
 
   const subjectListId = useMemo(
@@ -64,13 +78,20 @@ export function TaskForm({
       return;
     }
 
+    if (estimatedMinutes && Number(estimatedMinutes) < 5) {
+      setFormError("예상 시간은 5분 이상으로 입력해 주세요.");
+      return;
+    }
+
     onSubmit({
       title: title.trim(),
       subject: subject.trim(),
       dueDate,
       priority,
       completed,
-      kind
+      kind: taskKindForTaskType(taskType),
+      taskType,
+      estimatedMinutes: estimatedMinutes ? Number(estimatedMinutes) : undefined
     });
     setFormError("");
 
@@ -80,7 +101,8 @@ export function TaskForm({
       setDueDate(toISODate(new Date()));
       setPriority("medium");
       setCompleted(false);
-      setKind("task");
+      setTaskType("일반");
+      setEstimatedMinutes("");
     }
   }
 
@@ -169,6 +191,22 @@ export function TaskForm({
               />
             </span>
           </label>
+
+          <label className="grid gap-2">
+            <span className="text-sm font-medium text-zinc-300">예상 시간</span>
+            <span className="relative">
+              <Timer className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+              <input
+                type="number"
+                min={5}
+                step={5}
+                value={estimatedMinutes}
+                onChange={(event) => setEstimatedMinutes(event.target.value)}
+                className="field pl-10"
+                placeholder="선택 입력"
+              />
+            </span>
+          </label>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -217,26 +255,29 @@ export function TaskForm({
         </div>
 
         <div className="grid gap-2">
-          <span className="text-sm font-medium text-zinc-300">유형</span>
-          <div className="grid grid-cols-3 gap-2">
-            {kindOptions.map((option) => {
-              const Icon = option.icon;
-              const active = kind === option.value;
+          <span className="text-sm font-medium text-zinc-300">계획 유형</span>
+          <div className="grid gap-2 sm:grid-cols-5">
+            {taskTypeOptions.map((option) => {
+              const Icon = taskTypeIcons[option];
+              const active = taskType === option;
 
               return (
                 <button
-                  key={option.value}
+                  key={option}
                   type="button"
-                  onClick={() => setKind(option.value)}
+                  onClick={() => setTaskType(option)}
                   className={cn(
-                    "flex h-16 flex-col items-center justify-center gap-1 rounded-lg border text-xs font-medium transition sm:text-sm",
+                    "flex min-h-20 flex-col items-center justify-center gap-1 rounded-lg border px-2 text-center text-xs font-medium transition sm:text-sm",
                     active
                       ? "border-teal-300/30 bg-teal-300/[0.12] text-teal-100"
                       : "border-white/10 bg-black/20 text-zinc-500 hover:text-white"
                   )}
                 >
                   <Icon className="h-4 w-4" />
-                  {option.label}
+                  <span>{option}</span>
+                  <span className="hidden text-[11px] font-normal leading-4 text-zinc-500 xl:block">
+                    {taskTypeDescriptions[option]}
+                  </span>
                 </button>
               );
             })}

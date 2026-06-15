@@ -8,64 +8,76 @@ export function createSeedData(): PlannerData {
   return {
     tasks: [
       {
-        id: "seed-science-report",
-        title: "실험 보고서 결론 정리",
-        subject: "과학",
+        id: "seed-math-unit-test",
+        title: "수학 단원평가 오답 정리",
+        subject: "수학",
         dueDate: toISODate(today),
         priority: "high",
         completed: false,
         createdAt: now,
-        kind: "assignment"
+        kind: "exam",
+        taskType: "시험",
+        estimatedMinutes: 60
       },
       {
-        id: "seed-history-notes",
-        title: "조선 후기 단원 필기 복습",
-        subject: "역사",
+        id: "seed-english-presentation",
+        title: "영어 수행평가 발표 대본 연습",
+        subject: "영어",
         dueDate: toISODate(today),
-        priority: "medium",
-        completed: true,
+        priority: "high",
+        completed: false,
         createdAt: now,
-        kind: "task"
+        kind: "assignment",
+        taskType: "수행평가",
+        estimatedMinutes: 45
       },
       {
-        id: "seed-math-review",
-        title: "수학 모의고사 오답 20문제",
-        subject: "수학",
+        id: "seed-science-report",
+        title: "과학 실험 보고서 결론 작성",
+        subject: "과학",
         dueDate: toISODate(addDays(today, 1)),
         priority: "high",
         completed: false,
         createdAt: now,
-        kind: "exam"
+        kind: "assignment",
+        taskType: "수행평가",
+        estimatedMinutes: 50
       },
       {
-        id: "seed-english-vocab",
-        title: "영어 수행평가 발표 대본 초안",
-        subject: "영어",
+        id: "seed-history-memorize",
+        title: "역사 시험 암기 카드 복습",
+        subject: "역사",
         dueDate: toISODate(addDays(today, 3)),
         priority: "medium",
         completed: false,
         createdAt: now,
-        kind: "assignment"
+        kind: "exam",
+        taskType: "시험",
+        estimatedMinutes: 40
+      },
+      {
+        id: "seed-pe-items",
+        title: "체육 준비물 챙기기",
+        subject: "체육",
+        dueDate: toISODate(addDays(today, 2)),
+        priority: "low",
+        completed: false,
+        createdAt: now,
+        kind: "task",
+        taskType: "준비물",
+        estimatedMinutes: 10
       },
       {
         id: "seed-korean-reading",
         title: "국어 문학 작품 핵심 표현 정리",
         subject: "국어",
-        dueDate: toISODate(addDays(today, 5)),
-        priority: "low",
-        completed: false,
-        createdAt: now,
-        kind: "task"
-      },
-      {
-        id: "seed-social-quiz",
-        title: "사회 쪽지시험 개념 확인",
-        subject: "사회",
         dueDate: toISODate(addDays(today, -1)),
-        priority: "high",
+        priority: "medium",
         completed: true,
         createdAt: now,
-        kind: "exam"
+        kind: "task",
+        taskType: "공부계획",
+        estimatedMinutes: 30
       }
     ],
     studySessions: [
